@@ -2,25 +2,20 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-**A local-first, harness-agnostic, human-in-the-loop AI Agent for Markdown / Obsidian second brains.**
+**A local-first, human-in-the-loop Second Brain workflow, deterministic tooling, and automation kit for AI agent harnesses.**
 
 > **Not another Obsidian template.**  
-> Most "second brain" repos ask you to abandon your notes and clone a bloated folder template full of fragile plugins. **Second Brain Agent** is an installable AI Agent runtime (CLI + operating protocol + composable skills + deterministic Python tools + event hooks) that **attaches non-destructively to any existing Markdown or Obsidian vault** and works across Claude Code, Codex, Antigravity, Cursor, and OpenClaw.
+> Most "second brain" repos ask you to abandon your notes and clone a static folder full of fragile plugins. **Second Brain Agent** is an installable CLI + protocol + skill suite + deterministic Python tooling & Git hook kit that **attaches non-destructively to any existing Markdown or Obsidian vault** so your existing AI agent harness (Claude Code, Codex, Antigravity, Cursor, OpenClaw) operates as a disciplined personal chief-of-staff.
 
 ---
 
-## Why This Agent Exists
+## Responsibility Boundary (Code vs. Host Agent)
 
-When you connect a generic coding agent directly to your personal notes, three things usually go wrong:
-1. **Silent overreach** — the AI invents reflections, silently reschedules priorities, or pollutes daily notes with machine IDs and HTML comments.
-2. **Client lock-in** — prompts and scripts are duplicated across `.claude/`, `.codex/`, and random shell aliases.
-3. **LLM doing deterministic work** — asking an LLM to manually diff calendars or manage file locks wastes tokens and introduces drift.
-
-**Second Brain Agent** solves these with four architectural choices:
-- **Human-in-the-Loop by Contract**: Decision workflows (`sb-today-todo`, `sb-gtd`, `sb-weekly-review`, `sb-apple-pim-sync`) enforce a strict `Read → Propose → User Confirms → Incremental Write` loop. Pure capture (`sb-memos`) stays one-step fast.
-- **Single Source of Truth Across Harnesses**: All skills live in `.agents/skills/` and are symlinked into `.claude/skills/` and `.codex/skills/` via `sb-agent sync-skills`.
-- **Deterministic Tools + LLM Reasoning**: Parsing, diffing, deduplication, file locking, and post-commit triggers are handled by zero-dependency Python 3.9+ stdlib scripts; the LLM focuses on judgment, synthesis, and language.
-- **Local-First, Zero-Pollution Memory**: Plain Markdown files remain your memory layer. Sync hashes live in external metadata (e.g., Apple Reminders notes), never cluttering your Daily notes.
+| Layer | Enforced By | What It Guarantees |
+|---|---|---|
+| **Installation, Symlinks & Vault Safety** | Python CLI (`sb-agent`) | Non-destructive attach (never overwrites `ToDo/*.md` even under `--force`), strict in-vault path validation, managed `.gitignore` rules, atomic manifest writes. |
+| **Deterministic Diffing & Post-Commit Reflection** | Standalone Python scripts | Zero-dependency parsing, per-vault locking, offline `--dry-run` previews, host-bound API key resolution, atomic file writes, degraded-read suppression on Apple PIM failures. |
+| **Conversational Routing, Synthesis & Approval Loop** | Host Agent Harness following `AGENTS.md` & `SKILL.md` | Routes user intent to the right skill and follows the two-phase `Read & Propose → User Confirms → Write` contract. |
 
 ---
 
@@ -28,42 +23,53 @@ When you connect a generic coding agent directly to your personal notes, three t
 
 ```mermaid
 flowchart LR
-    U["User / Agent Harness (Claude Code · Codex · Antigravity · OpenClaw)"]
+    U["User + Host Agent Harness (Claude Code · Codex · Antigravity · OpenClaw)"]
     P["Protocol Layer (AGENTS.md · SKILL-INDEX.md · Human-in-the-Loop)"]
     S["Core Skills (.agents/skills/sb-*)"]
     A["Optional Addons (hero-comments · apple-pim-sync)"]
-    T["Deterministic Tools (CLI · sync_inspect.py · daily_hero_message.py)"]
+    T["Deterministic Python Tools (sb-agent · sync_inspect.py · daily_hero_message.py)"]
     V["Your Local Markdown / Obsidian Vault (File-as-Memory)"]
 
     U --> P --> S --> V
     U --> A --> T --> V
-    V -. "git post-commit" .-> T
+    V -. "git post-commit (--commit HEAD)" .-> T
 ```
 
-See [docs/architecture.md](docs/architecture.md) and [docs/human-in-the-loop.md](docs/human-in-the-loop.md) for design details.
+See [docs/architecture.md](docs/architecture.md) and [docs/human-in-the-loop.md](docs/human-in-the-loop.md) for details.
 
 ---
 
 ## Quickstart (3 Commands)
 
-Requires **Python 3.9+** (zero third-party runtime dependencies).
+Requires **Python 3.9+** (zero third-party runtime dependencies). Works from both wheel/sdist installs and editable installs.
 
 ```bash
-# 1. Install the CLI locally (editable mode)
+# 1. Install the CLI
 git clone https://github.com/0xtaosu/second-brain-agent.git
 cd second-brain-agent
-pip install -e .
+pip install .
 
-# 2. Attach the Agent to an existing (or new) Markdown / Obsidian vault
-#    Non-destructive: never overwrites existing user notes or templates.
+# 2. Attach Second Brain Agent to an existing (or new) Markdown / Obsidian vault
+#    Non-destructive: existing user notes, ToDo files, and AGENTS.md are preserved.
 sb-agent init --vault /path/to/your/vault
 
-# 3. Verify installation
+# 3. Verify installation, symlinks, and vault .gitignore protection
 sb-agent doctor --vault /path/to/your/vault
 ```
 
-> Prefer not to run `pip install`? Run directly with stdlib Python:
+> Prefer not to run `pip install`? Run directly from the repo with stdlib Python:
 > `PYTHONPATH=src python3 -m second_brain_agent.cli init --vault /path/to/your/vault`
+
+---
+
+## Support Matrix
+
+| Dimension | Default Support | Notes |
+|---|---|---|
+| **Harness Symlinks** | `.claude/skills/`, `.codex/skills/` | Pass `--harnesses .claude,.codex,.cursor` to link any vault-relative harness directory; persisted in `.second-brain/config.json`. |
+| **Existing `AGENTS.md`** | Preserved untouched | Review `.second-brain/SKILL-INDEX.md` and link it from your existing `AGENTS.md` if you already maintain one. |
+| **Daily Note Layouts** | `Life/Daily/YYYY-MM-DD.md` & `Life/Daily/YYYY/YYYY-MM-DD.md` | Both flat and year-nested layouts are supported by core skills and both addons. |
+| **OS Support** | macOS / Linux (full), Windows (core CLI; requires symlink privilege) | `apple-pim-sync` addon is macOS-only. |
 
 ---
 
@@ -83,35 +89,33 @@ sb-agent doctor --vault /path/to/your/vault
 
 ## Optional Pluggable Addons
 
-List available addons:
-
 ```bash
 sb-agent addon list
 ```
 
-### 1. `hero-comments` — Post-Commit Multi-Perspective Reflection Engine
-- Triggered asynchronously on `git commit` (works seamlessly with `obsidian-git` or standard Git).
-- **Mutually blind advisors**: strips all existing comment sections before calling the LLM so advisors never echo one another.
-- **Auto + On-Demand `@mention`**: configured auto-advisors comment once after your `Review` section passes a length & debounce threshold; summon other lenses anytime by writing `@risk` or `@leverage` inline in your Daily note.
-- **Bring Your Own Advisors**: ships with 3 generic analytical lenses (Systems / Leverage / Risk) in `.second-brain/advisors.json`, and supports plugging in any custom or community open-source persona skill under `.agents/skills/`.
+### 1. `hero-comments` — Commit-Scoped Multi-Perspective Reflection Engine
+- Triggered asynchronously via `.git/hooks/post-commit` (`--commit HEAD`), inspecting only Daily notes modified in that commit.
+- **Mutually blind advisors**: strips your configured `section_heading` (and legacy `## 💬` sections) plus `%%...%%` comments before calling the LLM.
+- **Offline preview vs. live generation**: `--dry-run` performs a 100% offline preview (zero network calls); `--generate-only` calls the LLM without writing back.
+- **Bring Your Own Advisors**: ships with 3 generic analytical lenses (Systems / Leverage / Risk) in `.second-brain/advisors.json`, and supports plugging in custom or community persona skills under `.agents/skills/`.
 
 ```bash
 sb-agent addon enable hero-comments --vault /path/to/your/vault
 sb-agent install-hook --vault /path/to/your/vault
 ```
 
-Details: [addons/hero-comments/README.md](addons/hero-comments/README.md)
+Details: [hero-comments README](src/second_brain_agent/assets/addons/hero-comments/README.md)
 
 ### 2. `apple-pim-sync` — Zero-Pollution macOS Reminders & Calendar Sync
 - **Superset vs. Subset**: Apple Reminders/Calendar holds life + study + work; your Markdown vault stays focused on work + study.
-- **Read-Only Diff Planner**: `sync_inspect.py` compares `ToDo/Next.md`, today's Daily `To-Do`, `ToDo/Inbox.md`, Apple Reminders, and Apple Calendar, outputting an explicit approval plan before any write occurs.
-- **Fully Externalized Config**: list names, calendar routing, and domain keywords live in `.second-brain/apple-pim-sync.json`.
+- **Read-Only Diff Planner with Degraded-Read Safety**: `sync_inspect.py` never writes; if any Apple query fails or truncates, affected push proposals are suppressed and exit code `3` is returned.
+- **Privacy-minimized output**: non-configured Apple calendars appear as redacted busy time slots by default (`--include-all-calendars` to opt in), and external titles are sanitized before Markdown rendering.
 
 ```bash
 sb-agent addon enable apple-pim-sync --vault /path/to/your/vault
 ```
 
-Details: [addons/apple-pim-sync/README.md](addons/apple-pim-sync/README.md)
+Details: [apple-pim-sync README](src/second_brain_agent/assets/addons/apple-pim-sync/README.md)
 
 ---
 
@@ -119,20 +123,20 @@ Details: [addons/apple-pim-sync/README.md](addons/apple-pim-sync/README.md)
 
 | Command | Description |
 |---|---|
-| `sb-agent init --vault <path>` | Non-destructively attach protocol, core skills, minimal schemas, and harness symlinks |
-| `sb-agent sync-skills --vault <path>` | Idempotently link `.agents/skills/*` into `.claude/skills/` and `.codex/skills/` |
+| `sb-agent init --vault <path>` | Non-destructively attach protocol, core skills, minimal schemas, vault `.gitignore`, and harness symlinks |
+| `sb-agent sync-skills --vault <path>` | Idempotently link `.agents/skills/*` into configured harness directories |
 | `sb-agent addon list` | Show available optional addons |
-| `sb-agent addon enable <name> --vault <path>` | Install an addon's skills, scripts, and example config into a vault |
-| `sb-agent install-hook --vault <path>` | Install/update the managed non-blocking `post-commit` hook for `hero-comments` |
-| `sb-agent doctor --vault <path>` | Diagnose Python version, skills, symlinks, addon configs, and credentials |
+| `sb-agent addon enable <name> --vault <path>` | Install an addon's skills, scripts, and example config into an initialized vault |
+| `sb-agent install-hook --vault <path>` | Install/update the managed non-blocking `post-commit` hook via `git rev-parse --git-path hooks` |
+| `sb-agent doctor --vault <path>` | Diagnose Python, manifest, vault `.gitignore`, skills, symlink targets, and addon health |
 
 ---
 
 ## Security & Privacy Model
 
-- **Zero secrets in Git**: API keys resolve from environment variables → `chmod 0600` `~/.config/second-brain-agent/secrets.env` → optional macOS Keychain. Secret values are never logged or passed via CLI arguments.
-- **Zero telemetry**: Everything runs locally against your own Markdown files and your own OpenAI-compatible API endpoint.
-- **Externalized personal config**: Advisor personas, Apple Reminders lists, Calendar mappings, and classification keywords live strictly in local `.second-brain/*.json` files (gitignored by default).
+- **Automatic target-vault `.gitignore`**: `sb-agent init` installs a managed block in `<vault>/.gitignore` ignoring `.second-brain/advisors.json`, `.second-brain/apple-pim-sync.json`, `.second-brain/*.local.json`, and `.second-brain/logs/`, and warns if any are already tracked.
+- **Zero secrets in Git & host-bound API keys**: credentials resolve via `sb_secret_store.py` (env → `0600` `~/.config/second-brain-agent/secrets.env` verified on a single fd → optional macOS Keychain). Provider fallback keys are matched strictly to their own API host; external non-HTTPS endpoints are rejected.
+- **Zero telemetry**: everything runs locally against your Markdown files and your chosen OpenAI-compatible API endpoint.
 
 ---
 

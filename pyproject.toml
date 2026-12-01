@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "second-brain-agent"
 version = "0.1.0"
-description = "A local-first, human-in-the-loop AI Agent for Markdown / Obsidian second brains — harness-agnostic skills, deterministic tools, and pluggable automation."
+description = "A local-first, human-in-the-loop Second Brain workflow, tooling, and automation kit for AI agent harnesses."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.9"
@@ -27,5 +27,16 @@ classifiers = [
 [project.scripts]
 sb-agent = "second_brain_agent.cli:main"
 
+[tool.setuptools]
+include-package-data = true
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+second_brain_agent = [
+  "assets/**/*",
+  "assets/**/**/*",
+  "assets/**/**/**/*",
+  "assets/**/**/**/**/*",
+]

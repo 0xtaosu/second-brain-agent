@@ -2,30 +2,29 @@
 
 **English** | [简体中文](architecture.zh-CN.md)
 
-Second Brain Agent is designed around four decoupled layers so it behaves like a durable **AI Agent** rather than a static note template.
+Second Brain Agent is structured into four decoupled layers so it integrates cleanly with your existing Markdown vault and AI agent harness without becoming a monolithic Obsidian template.
 
 ## 1. Memory Layer (Your Local Vault)
 
 - Plain Markdown files remain the canonical database.
-- `sb-agent init` never requires you to abandon your existing vault or install heavy Obsidian plugins.
-- Minimal schemas under `schemas/` exist only so the agent knows what headings to use when creating a brand-new Daily, Weekly, or Area file.
+- `sb-agent init` attaches non-destructively (never overwrites existing `ToDo/*.md` or `AGENTS.md`).
+- Minimal schemas bundled in `src/second_brain_agent/assets/schemas/` are installed into `Template/` only if missing.
 
-## 2. Protocol Layer (`protocol/`)
+## 2. Protocol Layer (`assets/protocol/`)
 
-- `AGENTS.md`: system-level instructions read automatically by modern agent harnesses.
+- `AGENTS.md`: workspace operating contract read by the host Agent harness.
 - `WORKSPACE-SPEC.md`: directory boundaries, task data flow (`Inbox → Next → Today → Daily`), and wikilink hygiene.
-- `SKILL-INDEX.md`: intent-to-skill routing table plus the Human-in-the-Loop decision boundary.
+- `SKILL-INDEX.md`: intent-to-skill routing table plus the Human-in-the-Loop approval boundary.
 
-## 3. Capability Layer (`skills/` + `addons/*/skills/`)
+## 3. Capability Layer (`assets/skills/` + `assets/addons/*/skills/`)
 
 - `.agents/skills/` is the **single source of truth**.
-- Harness-specific directories (`.claude/skills/`, `.codex/skills/`) hold relative symlinks maintained by `sb-agent sync-skills` or `scripts/sync-skills.sh`.
-- Skills are intentionally concise and composable: each skill owns a narrow responsibility and hands off across boundaries instead of turning into a monolithic prompt.
+- Harness directories (`.claude/skills/`, `.codex/skills/`, or custom `--harnesses`) hold verified relative symlinks maintained by `sb-agent sync-skills`.
 
-## 4. Deterministic Runtime & Automation Layer (`src/` + `addons/*/scripts/`)
+## 4. Deterministic Tooling & Automation Layer (`src/second_brain_agent/` + `assets/addons/*/scripts/`)
 
-Tasks that require reliability, concurrency control, or exact diffing are implemented in zero-dependency Python 3.9+ stdlib:
-- `second_brain_agent.cli`: non-destructive installer, addon manager, symlink syncer, Git hook manager, and `doctor`.
-- `second_brain_agent.secrets`: layered secret resolution (`env` → strict `0600` file → macOS Keychain).
-- `daily_hero_message.py`: non-blocking post-commit reflection engine with file locking, debounce, mutual blindness, truncation checks, and atomic re-read before write.
-- `sync_inspect.py`: read-only bidirectional diff planner between Markdown tasks and macOS Reminders/Calendar with externalized config and zero-pollution sync tags.
+Tasks requiring determinism, concurrency control, path safety, or exact diffing are implemented in zero-dependency Python 3.9+ stdlib:
+- `second_brain_agent.cli`: package-resource-backed installer (`importlib.resources`), strict in-vault boundary enforcement, vault `.gitignore` manager, `git rev-parse --git-path hooks` installer, and `doctor`.
+- `second_brain_agent.sb_secret_store`: non-shadowing layered secret resolution (`env` → single-fd `0600` file → macOS Keychain).
+- `daily_hero_message.py`: commit-scoped post-commit reflection engine with per-vault lock, host-bound API key resolution, custom-heading mutual blindness, output sanitization, offline `--dry-run`, and atomic temp-file replacement.
+- `sync_inspect.py`: read-only bidirectional diff planner with degraded-read suppression (exit code `3`), date-safe deduplication, privacy-minimized calendar output, and strict Markdown/date/time validation.

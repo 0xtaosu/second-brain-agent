@@ -1,12 +1,16 @@
 """Unified secret resolution for Second Brain Agent scripts.
 
-Resolution order (first non-empty value wins):
-  1. Environment variables
-  2. Strict 0600 env file (default: ~/.config/second-brain-agent/secrets.env or SB_SECRETS_FILE)
-  3. macOS Keychain (optional, service configurable via SB_KEYCHAIN_SERVICE)
-  4. Obsidian SecretStorage CLI (optional, when SB_OBSIDIAN_VAULT is configured)
+Named `sb_secret_store` (instead of `secrets`) so standalone copies placed inside
+`<vault>/.agents/scripts/` never shadow Python's standard library `secrets` module.
 
-Secret values are never logged or embedded in error messages.
+Resolution order (first non-empty value wins):
+  1. Environment variables (explicit key name strictly before fallback aliases)
+  2. Strict private env file (default: ~/.config/second-brain-agent/secrets.env or SB_SECRETS_FILE)
+     - On POSIX: verified via same-fd fstat (regular file, owned by current uid, mode 0600 or stricter)
+     - On Windows: regular file check only (rely on user-profile NTFS ACLs)
+  3. macOS Keychain (optional, service configurable via SB_KEYCHAIN_SERVICE)
+
+Secret values are never logged or embedded in diagnostics.
 """
 
 from __future__ import annotations
@@ -35,7 +39,8 @@ def normalize_secret_id(name: str) -> str:
     return canonical
 
 
-def _candidate_keys(name: str, extra_env: Iterable[str] = ()) -> Tuple[str, list[str], list[str]]:
+def _candidate_keys(name: str, fallback_env: Iterable[str] = ()) -> Tuple[str, list[str], list[str]]:
+    """Build ordered env & keychain lookup names with explicit `name` strictly first."""
     try:
         canonical = normalize_secret_id(name)
     except SecretError:
@@ -43,7 +48,7 @@ def _candidate_keys(name: str, extra_env: Iterable[str] = ()) -> Tuple[str, list
     upper = canonical.upper().replace("-", "_")
 
     env_names: list[str] = []
-    for key in (*extra_env, name, upper):
+    for key in (name, upper, *fallback_env):
         if key and key not in env_names:
             env_names.append(key)
 
@@ -57,30 +62,50 @@ def _candidate_keys(name: str, extra_env: Iterable[str] = ()) -> Tuple[str, list
 
 def _read_secrets_file(path_str: str, keys: list[str]) -> Tuple[Optional[str], Optional[str], Optional[str]]:
     path = Path(path_str).expanduser()
-    if not path.exists():
+    flags = os.O_RDONLY
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+    try:
+        fd = os.open(str(path), flags)
+    except FileNotFoundError:
         return None, None, "not found"
-    try:
-        st = path.stat()
     except OSError as exc:
         return None, None, str(exc)
 
-    mode = stat.S_IMODE(st.st_mode)
-    if os.name != "nt" and (mode & 0o077):
-        return None, None, f"refused insecure file permissions {mode:04o} (require 0600)"
-
-    key_set = set(keys)
     try:
-        for raw_line in path.read_text(encoding="utf-8").splitlines():
-            line = re.sub(r"^\s*export\s+", "", raw_line.strip())
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            k, v = line.split("=", 1)
-            k = k.strip()
-            v = v.strip().strip("'\"")
-            if k in key_set and v:
-                return v, f"file:{path}", None
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            return None, None, "refused non-regular file"
+        if os.name != "nt":
+            if hasattr(os, "geteuid") and st.st_uid != os.geteuid():
+                return None, None, "refused file owned by another user"
+            mode = stat.S_IMODE(st.st_mode)
+            if mode & 0o077:
+                return None, None, f"refused insecure file permissions {mode:04o} (require 0600 or stricter)"
+        with os.fdopen(fd, "r", encoding="utf-8") as fh:
+            fd = -1  # ownership transferred to file object
+            parsed: dict[str, str] = {}
+            for raw_line in fh:
+                line = re.sub(r"^\s*export\s+", "", raw_line.strip())
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                k = k.strip()
+                v = v.strip().strip("'\"")
+                if k and v:
+                    parsed[k] = v
     except OSError as exc:
         return None, None, str(exc)
+    finally:
+        if fd >= 0:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+    for key in keys:
+        if key in parsed:
+            return parsed[key], f"file:{path}", None
     return None, None, "key not present"
 
 
@@ -112,25 +137,26 @@ def _read_macos_keychain(service: str, accounts: list[str]) -> Tuple[Optional[st
 def read_secret(
     name: str,
     *,
-    extra_env: Iterable[str] = (),
+    fallback_env: Iterable[str] = (),
     secrets_file: Optional[str] = None,
     keychain_service: Optional[str] = None,
 ) -> Tuple[Optional[str], Optional[str], list[str]]:
-    """Resolve a secret safely across env -> 0600 file -> macOS Keychain.
+    """Resolve a secret safely across env -> private 0600 file -> macOS Keychain.
 
+    Explicit `name` always has higher priority than `fallback_env`.
     Returns (value, source, diagnostics). Never includes the secret value in diagnostics.
     """
-    canonical, env_names, account_names = _candidate_keys(name, extra_env=extra_env)
+    canonical, env_names, account_names = _candidate_keys(name, fallback_env=fallback_env)
     errors: list[str] = []
 
-    # 1. Environment variables
+    # 1. Environment variables (strict priority: explicit `name` first)
     for env_key in env_names:
         val = os.environ.get(env_key, "").strip()
         if val:
             return val, f"env:{env_key}", errors
     errors.append(f"env({'/'.join(env_names)}): unset")
 
-    # 2. Strict 0600 secrets file
+    # 2. Private secrets file (same-fd fstat verified)
     sec_path = secrets_file or os.environ.get("SB_SECRETS_FILE") or DEFAULT_SECRETS_FILE
     val, src, f_err = _read_secrets_file(sec_path, list(dict.fromkeys(env_names + account_names)))
     if val:

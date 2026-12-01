@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Example git post-commit hook for Second Brain Agent hero-comments addon.
+# Runs asynchronously in the background and inspects only Daily notes changed in HEAD.
+
+SB_REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+SCRIPT="$SB_REPO_ROOT/.agents/scripts/daily_hero_message.py"
+
+if [ -f "$SCRIPT" ]; then
+  (nohup python3 "$SCRIPT" --vault "$SB_REPO_ROOT" --commit HEAD >/dev/null 2>&1 &)
+fi
