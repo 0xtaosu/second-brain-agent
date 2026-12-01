@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "second-brain-agent"
+version = "0.1.0"
+description = "A local-first, human-in-the-loop AI Agent for Markdown / Obsidian second brains — harness-agnostic skills, deterministic tools, and pluggable automation."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+keywords = ["ai-agent", "second-brain", "obsidian", "gtd", "claude-code", "codex", "skills", "human-in-the-loop"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: End Users/Desktop",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Office/Business :: Scheduling",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.scripts]
+sb-agent = "second_brain_agent.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

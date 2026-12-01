@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+
+# Local secrets & user runtime configs
+.env
+.env.*
+!.env.example
+secrets.env
+*.local.json
+.second-brain/advisors.json
+.second-brain/apple-pim-sync.json
+.second-brain/logs/
+
+# OS & Editors
+.DS_Store
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,29 @@
+{
+  "sync_tag_prefix": "[second-brain]",
+  "reminders": {
+    "active_list": "Tasks",
+    "inbox_list": "Inbox",
+    "ignored_lists": ["Habits", "Waiting", "Someday"]
+  },
+  "calendars": {
+    "work": "Work",
+    "study": "Study",
+    "personal": "Personal"
+  },
+  "keywords": {
+    "work": [
+      "project", "meeting", "client", "review", "design", "code", "deploy",
+      "release", "roadmap", "proposal", "report", "demo", "agent",
+      "项目", "会议", "客户", "开发", "代码", "产品", "看板", "复盘", "周报", "方案", "策略", "调研"
+    ],
+    "study": [
+      "study", "read", "book", "course", "paper", "tutorial", "research", "notes",
+      "学习", "读书", "课程", "教程", "论文", "阅读", "笔记", "研报", "研究"
+    ],
+    "life_habit": [
+      "gym", "workout", "run", "swim", "sleep", "habit", "grocery", "errand",
+      "dentist", "doctor", "checkup", "flight", "hotel", "repair", "cleaning",
+      "运动", "健身", "锻炼", "早睡", "睡眠", "习惯", "买菜", "家务", "快递", "理发", "体检", "出行", "机票", "酒店", "维修"
+    ]
+  }
+}

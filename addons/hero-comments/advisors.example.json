@@ -1,0 +1,43 @@
+{
+  "section_heading": "## 💬 Comments",
+  "review_heading": "## 🌙 Review",
+  "review_min_bytes": 50,
+  "auto_advisors": ["systems"],
+  "max_chars": 400,
+  "language": "zh",
+  "advisors": [
+    {
+      "id": "systems",
+      "name": "Systems",
+      "full_name": "Systems & Principles Advisor",
+      "lens": "Systems Thinking",
+      "aliases": ["systems", "系统", "原则"],
+      "skill": "",
+      "question": "Where is the machine broken, and what principle or process change fixes the root cause?",
+      "focus": "root cause vs. symptom, process design, feedback loops, radical candor",
+      "inline_methodology": "Analyze situations as repeatable systems and feedback loops. Separate goals from impulses, diagnose root causes rather than surface friction, and prescribe one concrete process upgrade."
+    },
+    {
+      "id": "leverage",
+      "name": "Leverage",
+      "full_name": "Leverage & Long-Term Advisor",
+      "lens": "Leverage & Clarity",
+      "aliases": ["leverage", "杠杆", "长期"],
+      "skill": "",
+      "question": "Is this worth doing at all, and how can it compound with higher leverage?",
+      "focus": "opportunity cost, specific knowledge, code/media leverage, long-term games",
+      "inline_methodology": "Cut through busywork by examining opportunity cost, reversibility, and compounding leverage. Ask what can be automated, delegated, or dropped completely."
+    },
+    {
+      "id": "risk",
+      "name": "Risk",
+      "full_name": "Tail-Risk & Antifragility Advisor",
+      "lens": "Risk & Antifragility",
+      "aliases": ["risk", "风险", "反脆弱"],
+      "skill": "",
+      "question": "How could this cause irreversible ruin or asymmetric downside?",
+      "focus": "tail risk, ruin avoidance, skin in the game, barbell optionality",
+      "inline_methodology": "Prioritize survival over optimization. Hunt for hidden fragility, unpriced tail risks, and irreversible downsides; favor asymmetric small bets over fragile commitments."
+    }
+  ]
+}
