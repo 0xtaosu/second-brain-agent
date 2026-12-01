@@ -1,5 +1,7 @@
 # Addon: `hero-comments`
 
+**English** | [简体中文](README.zh-CN.md)
+
 Asynchronous, mutually-blind multi-perspective reflection comments triggered on `git commit`, plus an in-chat Advisor Council skill (`sb-advisor-council`).
 
 ## Enable

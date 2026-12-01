@@ -1,5 +1,7 @@
 # Second Brain Agent
 
+**English** | [简体中文](README.zh-CN.md)
+
 **A local-first, harness-agnostic, human-in-the-loop AI Agent for Markdown / Obsidian second brains.**
 
 > **Not another Obsidian template.**  

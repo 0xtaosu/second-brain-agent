@@ -1,5 +1,7 @@
 # Architecture
 
+**English** | [简体中文](architecture.zh-CN.md)
+
 Second Brain Agent is designed around four decoupled layers so it behaves like a durable **AI Agent** rather than a static note template.
 
 ## 1. Memory Layer (Your Local Vault)

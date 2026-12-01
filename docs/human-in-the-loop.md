@@ -1,5 +1,7 @@
 # Human-in-the-Loop Design
 
+**English** | [简体中文](human-in-the-loop.zh-CN.md)
+
 A personal Second Brain Agent fails the moment it starts thinking *for* you instead of *with* you.
 
 ## The Boundary: Capture vs. Decision

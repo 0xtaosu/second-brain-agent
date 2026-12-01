@@ -1,5 +1,7 @@
 # Addon: `apple-pim-sync`
 
+**English** | [简体中文](README.zh-CN.md)
+
 Zero-pollution, authorization-first bidirectional sync between your Markdown Second Brain (`ToDo/Next.md`, `Life/Daily/YYYY-MM-DD.md`, `ToDo/Inbox.md`) and macOS Reminders / Calendar.
 
 ## Prerequisites
